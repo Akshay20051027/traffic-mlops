@@ -1,0 +1,9 @@
+-r requirements-runtime.txt
+httpx==0.28.1
+matplotlib==3.10.8
+mlflow==3.18.0
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+prefect==3.7.2
+pytest==8.3.4
+seaborn==0.13.2

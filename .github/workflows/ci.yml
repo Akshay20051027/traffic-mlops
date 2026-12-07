@@ -1,0 +1,70 @@
+name: Traffic congestion MLOps CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test-deploy-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Validate Python syntax
+        run: python -m compileall -q eda.py train.py pipeline.py app.py test_model.py
+
+      - name: Run preprocessing, training, API, and model-performance tests
+        run: pytest -q
+        env:
+          MIN_MACRO_F1: ${{ vars.MIN_MACRO_F1 || '0.55' }}
+
+      - name: Build Docker image
+        run: docker build -t traffic-congestion-api:ci .
+
+      - name: Smoke test container API
+        run: |
+          docker run --detach --name traffic-congestion-api -p 8000:8000 traffic-congestion-api:ci
+          trap 'docker rm --force traffic-congestion-api' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/; then
+              break
+            fi
+            sleep 2
+          done
+          python - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+
+          payload = {
+              "hour_of_day": 3,
+              "day_type": "weekday",
+              "rainfall_mm": 14.4,
+              "vehicle_count": 797.0,
+              "road_type": "arterial",
+              "signal_wait_seconds": 52.2,
+          }
+          request = Request(
+              "http://127.0.0.1:8000/predict",
+              data=json.dumps(payload).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urlopen(request, timeout=10) as response:
+              result = json.load(response)
+          assert result["congestion_level"] in {"low", "moderate", "high"}, result
+          print(result)
+          PY
+
+      - name: Package deployment artifact
+        run: |
+          tar -czf traffic-congestion-deployment.tar.gz Dockerfile .dockerignore requirements-runtime.txt app.py model.pkl
+          test -s traffic-congestion-deployment.tar.gz
