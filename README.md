@@ -184,3 +184,17 @@ remote or push is created by this project.
   workflow is nested under the existing parent repository.
 
 Only load `model.pkl` from a trusted source; Joblib uses Python serialization.
+
+## Submission evidence
+
+- [SET 3 execution report (Word)](documentation/SET3_Traffic_MLOps_Execution_Report.docx)
+- [Question 1 — EDA and classification screenshots](screenshots/Q1_EDA_Classification/)
+- [Question 2 — MLflow screenshots](screenshots/Q2_MLflow/)
+- [Question 3 — Prefect screenshots](screenshots/Q3_Orchestration/)
+- [Question 4 — CI/CD screenshots](screenshots/Q4_CICD/)
+- [Question 5 — FastAPI and Docker screenshots](screenshots/Q5_FastAPI_Docker/)
+
+The report contains 16 genuine figures: 4 for Q1, 3 for Q2, 2 for Q3, 4 for
+Q4, and 3 for Q5. Docker's local engine was unavailable; the report distinguishes
+that limitation from the successful Docker build and API smoke-test stages in
+the recorded GitHub Actions run.
